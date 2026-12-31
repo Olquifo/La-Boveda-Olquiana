@@ -119,6 +119,7 @@
           <p class="text-xs text-slate-400">Análisis de personajes y reflexiones</p>
         </div>
         <div class="flex gap-2">
+          <button onclick="openEssayModal()" class="edit-only bg-indigo-600 hover:bg-indigo-500 text-white text-xs px-3 py-2 rounded-lg font-medium transition-colors">+ Agregar escrito</button>
           <select id="essay-filter" onchange="filterEssays()" class="bg-slate-800 border border-slate-700 text-xs rounded-lg px-3 py-2 text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500"></select>
         </div>
       </div>
@@ -282,6 +283,50 @@
         <a id="top-viewer-download" class="text-xs bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 px-3 py-2 rounded-lg cursor-pointer">⬇ Descargar</a>
         <button onclick="pickTopImage(topViewerCat)" class="edit-only text-xs bg-indigo-600 hover:bg-indigo-500 text-white px-3 py-2 rounded-lg font-medium">Reemplazar imagen</button>
         <button onclick="deleteTopImage(topViewerCat)" class="edit-only text-xs text-red-400 hover:text-red-300 px-3 py-2">Eliminar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Agregar / Editar Escrito -->
+  <div id="essay-modal" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm hidden flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-800 rounded-xl p-6 w-full max-w-md space-y-4 max-h-[90vh] overflow-y-auto custom-scrollbar">
+      <h3 id="essay-modal-title" class="text-lg font-bold text-slate-100">Agregar Escrito</h3>
+      <input type="hidden" id="essay-id">
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs font-medium text-slate-400 mb-1">Título</label>
+          <input type="text" id="essay-title" class="w-full bg-slate-800 border border-slate-700 rounded-lg p-2 text-sm text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-400 mb-1">Descripción corta</label>
+          <input type="text" id="essay-description" placeholder="Ej. Análisis a Pfle" class="w-full bg-slate-800 border border-slate-700 rounded-lg p-2 text-sm text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-400 mb-1">Etiqueta</label>
+          <select id="essay-category" class="w-full bg-slate-800 border border-slate-700 rounded-lg p-2 text-sm text-slate-100">
+            <option value="personaje">Personaje</option>
+            <option value="anime">Anime</option>
+            <option value="general">General</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-400 mb-1">Archivo PDF</label>
+          <div class="flex gap-2">
+            <input type="text" id="essay-filename" placeholder="nombre del archivo.pdf" class="flex-1 min-w-0 bg-slate-800 border border-slate-700 rounded-lg p-2 text-sm text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            <label class="shrink-0 bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 text-xs px-3 py-2 rounded-lg cursor-pointer flex items-center">
+              Elegir…
+              <input type="file" id="essay-file-picker" accept="application/pdf,.pdf" class="hidden" onchange="onEssayFilePicked(this)">
+            </label>
+          </div>
+          <p class="text-[10px] text-slate-500 mt-1">El PDF tiene que estar en la misma carpeta que index.html, con este nombre exacto. "Elegir…" solo copia el nombre del archivo.</p>
+        </div>
+      </div>
+      <div class="flex items-center justify-between gap-2 pt-2">
+        <button id="essay-delete-btn" onclick="deleteEssay()" class="hidden text-xs text-red-400 hover:text-red-300 px-2">Quitar de la lista</button>
+        <div class="flex gap-2 ml-auto">
+          <button onclick="closeEssayModal()" class="px-4 py-2 text-xs rounded-lg bg-slate-800 text-slate-400">Cancelar</button>
+          <button onclick="saveEssay()" class="px-4 py-2 text-xs rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-medium">Guardar Escrito</button>
+        </div>
       </div>
     </div>
   </div>

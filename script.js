@@ -1,4 +1,4 @@
-// LISTA DE LOS 7 ESCRITOS / ENSAYOS PRE-CARGADOS
+// LISTA DE ESCRITOS / ENSAYOS PRE-CARGADOS
 const DEFAULT_ESSAYS = [
   { id: '1', title: 'DR. STONE EL ALMA HECHO ANIME', filename: 'DR. STONE EL ALMA HECHO ANIME.pdf', category: 'anime', tag: 'Anime', description: 'Análisis a Dr Stone' },
   { id: '2', title: 'El Anime más Loco de la Historia', filename: 'El Anime mas Loco de la Historia.pdf', category: 'anime', tag: 'Anime', description: 'Análisis a Kaminaki' },
@@ -6,7 +6,8 @@ const DEFAULT_ESSAYS = [
   { id: '4', title: 'Pasión por Vivir', filename: 'Pasion por Vivir.pdf', category: 'personaje', tag: 'Personaje', description: 'Análisis a Hu Tao' },
   { id: '5', title: 'Una Protagonista Única', filename: 'Una Protagonista Unica.pdf', category: 'personaje', tag: 'Personaje', description: 'Análisis a Monica Everett' },
   { id: '6', title: 'Una Sandía que Brotó', filename: 'Una Sandia que Broto.pdf', category: 'personaje', tag: 'Personaje', description: 'Análisis a Suika' },
-  { id: '7', title: 'Una Mirada Filosófica y Antropológica a la Fantasía', filename: 'Una Mirada Filosofica y Antropologica a la Fantasia.pdf', category: 'general', tag: 'General', description: 'Reflexion sobre la conexion de la fantasia con la humanidad' }
+  { id: '7', title: 'Una Mirada Filosófica y Antropológica a la Fantasía', filename: 'Una Mirada Filosofica y Antropologica a la Fantasia.pdf', category: 'general', tag: 'General', description: 'Reflexion sobre la conexion de la fantasia con la humanidad' },
+  { id: '8', title: 'La No-Magia de la Manipulación', filename: 'La No-Magia de la Manipulacion.pdf', category: 'personaje', tag: 'Personaje', description: 'Análisis a Pfle' }
 ];
 
 // ESTADO GENERAL & PERSISTENCIA LOCAL
@@ -25,7 +26,9 @@ let profileAvatar = appStore.getItem('olquia_avatar') || '';
 let topAnimes = JSON.parse(appStore.getItem('olquia_top_animes')) || Array(20).fill(null);
 let topCharacters = JSON.parse(appStore.getItem('olquia_top_characters')) || Array(20).fill(null);
 
-let essays = DEFAULT_ESSAYS;
+// Escritos agregados desde la página (se guardan aparte de los pre-cargados)
+let extraEssays = readJSON('olquia_essays_extra', []);
+let essays = [...DEFAULT_ESSAYS, ...extraEssays];
 let episodes = readJSON('olquia_episodes', []);
 
 // ANIMES (series): ahora viven junto a sus comentarios de episodios.
@@ -256,6 +259,7 @@ function renderEssays(filter = 'all') {
       </div>
       <div class="pt-4 mt-2 border-t border-slate-800/80 flex gap-2">
         <button onclick="openPdfModalById('${esc(essay.id)}')" class="flex-1 bg-indigo-600/20 hover:bg-indigo-600/30 text-indigo-300 text-xs py-2 px-3 rounded-lg font-medium transition-colors border border-indigo-500/30 flex items-center justify-center gap-1">👁️ Leer Escrito</button>
+        ${DEFAULT_ESSAYS.some(d => d.id === essay.id) ? '' : `<button onclick="openEssayModal('${esc(essay.id)}')" class="edit-only bg-slate-800 hover:bg-slate-700 text-slate-300 p-2 rounded-lg text-xs border border-slate-700" title="Editar escrito">✏️</button>`}
         <a href="${esc(essay.filename)}" download class="bg-slate-800 hover:bg-slate-700 text-slate-300 p-2 rounded-lg text-xs flex items-center justify-center border border-slate-700" title="Descargar PDF">📥</a>
       </div>
     `;
@@ -266,6 +270,74 @@ function renderEssays(filter = 'all') {
 function filterEssays() {
   const filterSelect = document.getElementById('essay-filter');
   if (filterSelect) renderEssays(filterSelect.value);
+}
+
+// ---------- Escritos agregados desde la página ----------
+const ESSAY_TAGS = { personaje: 'Personaje', anime: 'Anime', general: 'General' };
+
+function refreshEssays() {
+  essays = [...DEFAULT_ESSAYS, ...extraEssays];
+  updateEssayFilterCounts();
+  filterEssays();
+}
+
+function openEssayModal(id = null) {
+  if (PUBLIC_MODE) return;
+  const e = id ? extraEssays.find(x => x.id === id) : null;
+  document.getElementById('essay-id').value = e ? e.id : '';
+  document.getElementById('essay-modal-title').innerText = e ? 'Editar Escrito' : 'Agregar Escrito';
+  document.getElementById('essay-title').value = e ? e.title : '';
+  document.getElementById('essay-description').value = e ? e.description : '';
+  document.getElementById('essay-category').value = e ? e.category : 'personaje';
+  document.getElementById('essay-filename').value = e ? e.filename : '';
+  document.getElementById('essay-file-picker').value = '';
+  document.getElementById('essay-delete-btn').classList.toggle('hidden', !e);
+  document.getElementById('essay-modal').classList.remove('hidden');
+}
+
+function closeEssayModal() {
+  document.getElementById('essay-modal').classList.add('hidden');
+}
+
+// Elegir el PDF solo rellena el nombre del archivo (el PDF hay que copiarlo a la carpeta del proyecto)
+function onEssayFilePicked(input) {
+  const f = input.files && input.files[0];
+  if (!f) return;
+  document.getElementById('essay-filename').value = f.name;
+  const titleEl = document.getElementById('essay-title');
+  if (!titleEl.value.trim()) titleEl.value = f.name.replace(/\.pdf$/i, '').replace(/[_]+/g, ' ');
+}
+
+function saveEssay() {
+  const id = document.getElementById('essay-id').value;
+  const title = document.getElementById('essay-title').value.trim();
+  const filename = document.getElementById('essay-filename').value.trim();
+  if (!title || !filename) return alert('Ingresá el título y el nombre del archivo PDF.');
+  if (!/\.pdf$/i.test(filename)) return alert('El archivo tiene que terminar en .pdf');
+
+  const category = document.getElementById('essay-category').value;
+  const data = {
+    title, filename, category,
+    tag: ESSAY_TAGS[category] || 'General',
+    description: document.getElementById('essay-description').value.trim()
+  };
+  const existing = id ? extraEssays.find(x => x.id === id) : null;
+  if (existing) Object.assign(existing, data);
+  else extraEssays.push({ id: uid(), ...data });
+
+  appStore.setItem('olquia_essays_extra', JSON.stringify(extraEssays));
+  refreshEssays();
+  closeEssayModal();
+}
+
+function deleteEssay() {
+  const id = document.getElementById('essay-id').value;
+  const e = extraEssays.find(x => x.id === id);
+  if (!e || !confirm(`¿Quitar "${e.title}" de la lista? (el archivo PDF no se borra de tu carpeta)`)) return;
+  extraEssays = extraEssays.filter(x => x.id !== id);
+  appStore.setItem('olquia_essays_extra', JSON.stringify(extraEssays));
+  refreshEssays();
+  closeEssayModal();
 }
 
 // VISUALIZADOR DE PDF
@@ -1009,7 +1081,7 @@ async function publishData() {
 // ============================================================
 const BACKUP_KEYS = [
   'olquia_bio', 'olquia_avatar', 'olquia_top_animes',
-  'olquia_top_characters', 'olquia_series', 'olquia_episodes', 'olquia_tops_years'
+  'olquia_top_characters', 'olquia_series', 'olquia_episodes', 'olquia_tops_years', 'olquia_essays_extra'
 ];
 
 async function exportData() {
